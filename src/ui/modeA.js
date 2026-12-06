@@ -6,6 +6,7 @@
 import { createKioskFlow, STATES, S } from '../flow/stateMachine.js';
 import { mountPhone } from './phone.js';
 import { makeConfig } from '../config.js';
+import { createKioskScene } from '../scene/scene.js';
 
 const ORDER = [S.INTRO, S.IDLE, S.SCAN_QR, S.UPLOAD, S.CHOOSE_OPTIONS, S.REVIEW_PRICE, S.PAY, S.WAIT_CONFIRM, S.PRINTING, S.DONE];
 const LIGHT_TEXT = { green: 'Xanh: sẵn sàng', 'yellow-blink': 'Vàng nhấp nháy: đang in', red: 'Đỏ: sự cố' };
@@ -18,8 +19,9 @@ export function mountModeA(root) {
   <main class="mode-a">
     <div class="mode-a-grid">
       <section class="scene-panel card" id="scene-panel">
+        <div class="scene3d" id="scene3d"></div>
         <div class="scene-stub" id="scene-stub">
-          <div class="stub-top"><span id="stub-clock">🌙 23:00 · KTX</span><span class="stub-tag">Bản 2D tạm, cảnh 3D ở GĐ4</span></div>
+          <div class="stub-top"><span id="stub-clock">🌙 23:00 · KTX</span><span class="stub-tag" id="stub-tag">Bản 2D (trình duyệt không hỗ trợ WebGL)</span></div>
           <div class="stub-row">
             <div class="stub-shop"><div class="shop-sign">PHOTO</div><div class="shutter"></div><small>Tiệm photo ngoài cổng<br><b>ĐÃ ĐÓNG CỬA</b></small></div>
             <div class="stub-kiosk">
@@ -60,6 +62,15 @@ export function mountModeA(root) {
 
   const $ = (s) => root.querySelector(s);
   mountPhone($('#phone-panel'), flow);
+
+  // 3D scene; if WebGL is not available, keep the 2D picture as a fallback
+  let scene3d = null;
+  try {
+    scene3d = createKioskScene($('#scene3d'), flow, config);
+    $('#scene-panel').classList.add('has-3d');
+  } catch (err) {
+    console.warn('WebGL not available, using 2D fallback', err);
+  }
 
   // ---- controls ----
   const setAuto = (on) => {
@@ -112,7 +123,11 @@ export function mountModeA(root) {
   const loop = (now) => {
     const dt = Math.min(100, now - last); // clamp: tab switch must not skip steps
     last = now;
-    if (root.offsetParent !== null) flow.tick(dt); // only when visible
+    if (root.offsetParent !== null) {
+      // only when visible
+      flow.tick(dt); // 1) the state machine moves time forward
+      if (scene3d) scene3d.update(dt); // 2) the scene draws what the state says
+    }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);

@@ -310,3 +310,14 @@ table.bill tr.total td { font-weight: 700; font-size: 16px; border-bottom: 0; }
   .stub-person { font-size: 44px; }
   .stub-person.p-intro { transform: none; }
 }
+
+/* ---- 3D scene ---- */
+.scene-panel { position: relative; min-height: 460px; }
+.scene3d { position: absolute; inset: 0; display: none; }
+.scene3d canvas { width: 100%; height: 100%; display: block; }
+.scene-panel.has-3d .scene3d { display: block; }
+.scene-panel.has-3d .scene-stub { background: transparent; pointer-events: none; position: relative; z-index: 1; }
+.scene-panel.has-3d .stub-row, .scene-panel.has-3d #stub-tag { display: none; }
+.scene-panel.has-3d .stub-top span:first-child { background: rgba(8,20,40,0.65); padding: 4px 10px; border-radius: 999px; }
+.scene-panel.has-3d .stub-info { background: rgba(8,20,40,0.72); backdrop-filter: blur(4px); }
+@media (max-width: 900px) { .scene-panel { min-height: 380px; } }

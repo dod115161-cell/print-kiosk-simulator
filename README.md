@@ -11,7 +11,7 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 - [x] GĐ1: config + rng + engine (Đơn giản, Agent) + agents + hài lòng (chạy ở console)
 - [x] GĐ2: worker + dashboard + biểu đồ + thẻ khả thi + nhật ký agent
 - [x] GĐ3: state machine + điện thoại + caption
-- [ ] GĐ4: cảnh 3D Chế độ A
+- [x] GĐ4: cảnh 3D Chế độ A
 - [ ] GĐ5: đám đông Chế độ B
 - [ ] GĐ6: landing + deploy
 
@@ -42,7 +42,8 @@ src/ui/dashboard.js    Chế độ B: thanh trượt, biểu đồ, bảng, th�
 src/ui/agentDiary.js   nhật ký 1 agent
 src/flow/stateMachine.js  state machine Chế độ A (single source of truth)
 src/ui/phone.js        khung điện thoại HTML/CSS
-src/ui/modeA.js        ghép Chế độ A: cảnh (2D tạm), điện thoại, caption, nút
+src/ui/modeA.js        ghép Chế độ A: cảnh 3D (hoặc 2D dự phòng), điện thoại, caption, nút
+src/scene/scene.js     cảnh 3D Three.js Chế độ A, gồm INTRO 23h
 src/data/personas.json 10 persona MẪU (thay bằng file thật của bạn)
 docs/                  giải thích logic từng giai đoạn bằng tiếng Việt
 ```
