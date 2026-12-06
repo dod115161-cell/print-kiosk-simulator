@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node scripts/stage1-check.mjs"
+    "check": "node scripts/stage1-check.mjs",
+    "check:flow": "node scripts/stage3-check.mjs"
   },
   "engines": {
     "node": ">=20.19"

@@ -253,7 +253,7 @@ function monthName(startDate, i) {
 // ---------------------------------------------------------------------
 function template() {
   return `
-  <main class="dash" id="mode-b">
+  <main class="dash">
     <aside class="controls">
       <div class="card">
         <h2>Chế độ tính</h2>

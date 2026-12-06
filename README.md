@@ -10,7 +10,7 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 
 - [x] GĐ1: config + rng + engine (Đơn giản, Agent) + agents + hài lòng (chạy ở console)
 - [x] GĐ2: worker + dashboard + biểu đồ + thẻ khả thi + nhật ký agent
-- [ ] GĐ3: state machine + điện thoại + caption
+- [x] GĐ3: state machine + điện thoại + caption
 - [ ] GĐ4: cảnh 3D Chế độ A
 - [ ] GĐ5: đám đông Chế độ B
 - [ ] GĐ6: landing + deploy
@@ -21,7 +21,7 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 2. Giải nén, mở Terminal (Windows: PowerShell) trong thư mục dự án.
 3. Lần đầu: `npm install` (tải Vite và Chart.js vào `node_modules`, mất khoảng 1 phút).
 4. Mở web: `npm run dev`, rồi mở địa chỉ Terminal in ra (thường là http://localhost:5173).
-5. Kiểm tra số ở console (GĐ1): `npm run check`.
+5. Kiểm tra số ở console (GĐ1): `npm run check`. Kiểm tra state machine (GĐ3): `npm run check:flow`.
 
 Dừng web: bấm `Ctrl + C` trong Terminal.
 
@@ -40,6 +40,9 @@ src/sim/feasibility.js thẻ khả thi Xanh/Vàng/Đỏ + 3 câu template
 src/sim/worker.js      Web Worker bọc engine
 src/ui/dashboard.js    Chế độ B: thanh trượt, biểu đồ, bảng, thẻ khả thi
 src/ui/agentDiary.js   nhật ký 1 agent
+src/flow/stateMachine.js  state machine Chế độ A (single source of truth)
+src/ui/phone.js        khung điện thoại HTML/CSS
+src/ui/modeA.js        ghép Chế độ A: cảnh (2D tạm), điện thoại, caption, nút
 src/data/personas.json 10 persona MẪU (thay bằng file thật của bạn)
 docs/                  giải thích logic từng giai đoạn bằng tiếng Việt
 ```

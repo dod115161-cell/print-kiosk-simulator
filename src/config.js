@@ -38,6 +38,13 @@ export const CONFIG = {
   tonerRefillEveryPages: 8000, // GIẢ ĐỊNH
   refillDelayHours: 8, // GIẢ ĐỊNH
 
+  // ---------- Mode A demo (one customer) ----------
+  a3PriceMultiplier: 2, // GIẢ ĐỊNH: A3 costs 2x A4
+  demoDocPages: 5, // demo file has 5 pages ("Đang in 3/5 trang")
+  demoPhotoPages: 2, // demo photo: 2 sheets on the glass
+  demoMsPerPage: 1200, // animation speed only (real machine: secondsPerPage)
+  webhookDelayMs: 2000, // simulated "paid" webhook arrives after 2 s
+
   // ---------- Calendar ----------
   startDate: '2026-09-01', // simulation starts at the new school year
   simMonths: 12, // 12..24
@@ -140,7 +147,7 @@ export const ASSUMED_KEYS = [
   'variableCostPerPage', 'fixedCostPerMonth', 'capex', 'revenueShare',
   'rivalPrice', 'rivalPriceColor', 'rivalClosesAtHour', 'rivalOpensAtHour',
   'rivalWaitMinutes', 'secondsPerPage', 'patienceMinutes', 'jamProbabilityPerJob',
-  'jamDowntimeHours', 'networkFailProbability', 'paperRefillEveryPages',
+  'jamDowntimeHours', 'a3PriceMultiplier', 'networkFailProbability', 'paperRefillEveryPages',
   'tonerRefillEveryPages', 'refillDelayHours', 'seasonalityByMonth',
   'examMultiplier', 'examWeeks', 'dayOfWeekFactor', 'hourlyShape',
   'wordOfMouthFactor', 'badExperienceReturnPenalty', 'goodExperienceBoost',
