@@ -1,0 +1,13 @@
+{
+  "name": "print-kiosk-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Print Kiosk 24/7 simulator (rule-based agents, no AI API calls)",
+  "scripts": {
+    "check": "node scripts/stage1-check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
