@@ -44,6 +44,7 @@ src/flow/stateMachine.js  state machine Chế độ A (single source of truth)
 src/ui/phone.js        khung điện thoại HTML/CSS
 src/ui/modeA.js        ghép Chế độ A: cảnh 3D (hoặc 2D dự phòng), điện thoại, caption, nút
 src/scene/scene.js     cảnh 3D Three.js Chế độ A, gồm INTRO 23h
+src/scene/student.js   sinh viên low-poly mặc áo HCMUS / UEH (dùng chung cho GĐ5)
 src/data/personas.json 10 persona MẪU (thay bằng file thật của bạn)
 docs/                  giải thích logic từng giai đoạn bằng tiếng Việt
 ```

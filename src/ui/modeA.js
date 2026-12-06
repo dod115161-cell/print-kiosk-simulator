@@ -56,6 +56,10 @@ export function mountModeA(root) {
       <button class="btn secondary" id="btn-jam">⚠ Mô phỏng kẹt giấy</button>
       <button class="btn secondary" id="btn-pause">⏸ Tạm dừng</button>
       <button class="btn" id="btn-reset">↺ Chạy lại</button>
+      <div class="segmented two" role="group" aria-label="Áo nhân vật" id="uniform-switch">
+        <button data-uniform="HCMUS" class="on">Áo HCMUS</button>
+        <button data-uniform="UEH">Áo UEH</button>
+      </div>
     </div>
     <p class="muted center-text" id="mode-hint"></p>
   </main>`;
@@ -82,6 +86,12 @@ export function mountModeA(root) {
   $('#btn-manual').onclick = () => setAuto(false);
   $('#btn-jam').onclick = () => flow.send('jam');
   $('#btn-pause').onclick = () => flow.send('pause');
+  root.querySelectorAll('[data-uniform]').forEach((b) => {
+    b.onclick = () => {
+      if (scene3d) scene3d.setUniform(b.dataset.uniform); // friend wears the other shirt
+      root.querySelectorAll('[data-uniform]').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
   $('#btn-reset').onclick = () => { flow.send('reset'); if (flow.ctx.paused) flow.send('pause'); };
 
   // ---- render scene stub + caption from the SAME state ----

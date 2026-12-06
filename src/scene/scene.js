@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { S } from '../flow/stateMachine.js';
 import { createRng } from '../sim/rng.js';
+import { buildStudent } from './student.js';
 
 const KIOSK_FRONT = new THREE.Vector3(-0.55, 0, 1.05); // where the customer stands
 const DORM_DOOR = new THREE.Vector3(-4.3, 0, -2.6);
@@ -44,13 +45,15 @@ function textCanvas(w, h) {
 }
 
 function makeLabel(text, { bg = 'rgba(10,25,50,0.8)', fg = '#fff', w = 512, h = 96, scale = 1.6 } = {}) {
-  const t = textCanvas(w, h);
+  const t = textCanvas(w * 2, h * 2); // 2x resolution for sharp text
+  t.ctx.scale(2, 2);
   t.ctx.fillStyle = bg; t.ctx.fillRect(0, 0, w, h);
   t.ctx.fillStyle = fg;
   t.ctx.font = `bold ${Math.round(h * 0.5)}px system-ui, sans-serif`;
   t.ctx.textAlign = 'center'; t.ctx.textBaseline = 'middle';
   t.ctx.fillText(text, w / 2, h / 2);
   t.tex.needsUpdate = true;
+  t.tex.anisotropy = 8;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.tex, transparent: true }));
   sprite.scale.set(scale, (scale * h) / w, 1);
   return sprite;
@@ -62,8 +65,9 @@ function makeLabel(text, { bg = 'rgba(10,25,50,0.8)', fg = '#fff', w = 512, h = 
 function buildWorld(scene) {
   const rng = createRng(2311);
   // ground + path
-  const ground = box(40, 0.1, 30, mat(0x1e2a3a));
+  const ground = box(40, 0.1, 30, mat(0x2a3646));
   ground.position.y = -0.05;
+  ground.receiveShadow = true;
   scene.add(ground);
   const path = box(2.2, 0.02, 9, mat(0x3a4656));
   path.position.set(-2.4, 0.01, -0.8);
@@ -88,6 +92,7 @@ function buildWorld(scene) {
   door.position.set(1.2, 0.95, 2.03);
   dorm.add(door);
   dorm.position.set(-5.5, 0, -5.4);
+  dorm.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   scene.add(dorm);
 
   // Wall clock showing 23:00 (box with a canvas face on the front side)
@@ -131,11 +136,11 @@ function buildWorld(scene) {
   // Gate pillars + bar
   for (const x of [2.3, 7.7]) {
     const p = cyl(0.18, 0.18, 2.6, mat(0x8b93a1));
-    p.position.set(x, 1.3, 0.6);
+    p.position.set(x, 1.3, -0.9);
     scene.add(p);
   }
   const bar = box(5.8, 0.25, 0.25, mat(0x8b93a1));
-  bar.position.set(5.0, 2.5, 0.6);
+  bar.position.set(5.0, 2.5, -0.9);
   bar.scale.x = 5.4 / 5.8;
   scene.add(bar);
 
@@ -146,17 +151,32 @@ function buildWorld(scene) {
   const bulb = sphere(0.18, mat(0xfff1c9, { emissive: 0xffd98a, emissiveIntensity: 1.5 }));
   bulb.position.set(-1.9, 3.25, 0.9);
   scene.add(bulb);
-  const lampLight = new THREE.PointLight(0xffd59a, 6, 9, 1.6);
+  // street lamp = spot light pointing down, casting soft shadows
+  const lampLight = new THREE.SpotLight(0xffd59a, 40, 14, 0.95, 0.5, 1.4);
   lampLight.position.copy(bulb.position);
-  scene.add(lampLight);
+  lampLight.target.position.set(-0.6, 0, 0.6);
+  lampLight.castShadow = true;
+  lampLight.shadow.mapSize.set(2048, 2048);
+  lampLight.shadow.bias = -0.0005;
+  lampLight.shadow.radius = 4;
+  scene.add(lampLight, lampLight.target);
 
   // Night lights
-  scene.add(new THREE.HemisphereLight(0x5b7bb5, 0x141b26, 0.9));
-  const moon = new THREE.DirectionalLight(0xaac4ff, 0.6);
+  scene.add(new THREE.HemisphereLight(0x7d9ad0, 0x1a2230, 1.25));
+  const moon = new THREE.DirectionalLight(0xb8ccff, 0.9);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(2048, 2048);
+  moon.shadow.camera.left = -12; moon.shadow.camera.right = 12;
+  moon.shadow.camera.top = 12; moon.shadow.camera.bottom = -12;
+  moon.shadow.bias = -0.0005;
+  // soft fill from the viewer side so faces and shirts are readable
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55);
+  fill.position.set(4, 4, 10);
+  scene.add(fill);
   moon.position.set(-6, 10, 6);
   scene.add(moon);
   scene.background = new THREE.Color(0x0b1a33);
-  scene.fog = new THREE.Fog(0x0b1a33, 14, 32);
+  scene.fog = new THREE.Fog(0x0b1a33, 20, 40);
 
   // stars
   const starMat = new THREE.MeshBasicMaterial({ color: 0xdfe8ff });
@@ -167,9 +187,9 @@ function buildWorld(scene) {
   }
 }
 
-function buildKiosk(scene) {
+function buildKiosk(scene, maxAniso) {
   const g = new THREE.Group();
-  const body = box(1.0, 1.6, 0.7, mat(0xe8edf4, { roughness: 0.5 }));
+  const body = box(1.0, 1.6, 0.7, mat(0xe8edf4, { roughness: 0.35, metalness: 0.15 }));
   body.position.y = 0.8;
   g.add(body);
   const stripe = box(1.01, 0.12, 0.71, mat(0x2370cd));
@@ -185,13 +205,15 @@ function buildKiosk(scene) {
   g.add(lid);
 
   // Small screen with canvas text
-  const screen = textCanvas(256, 128);
+  const screen = textCanvas(512, 256);
+  screen.tex.anisotropy = maxAniso;
   const screenMesh = box(0.62, 0.32, 0.02, new THREE.MeshBasicMaterial({ map: screen.tex }));
   screenMesh.position.set(0, 1.22, 0.36);
   g.add(screenMesh);
 
   // QR sticker on the body
   const qr = textCanvas(128, 128);
+  qr.tex.magFilter = THREE.NearestFilter; // crisp QR squares
   const q = qr.ctx;
   q.fillStyle = '#fff'; q.fillRect(0, 0, 128, 128);
   q.fillStyle = '#111';
@@ -237,75 +259,48 @@ function buildKiosk(scene) {
   label.position.set(0, 1.95, 0);
   g.add(label);
 
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(g);
   return { group: g, screen, statusLight, lightMat, glow, sheets, movingSheet };
-}
-
-// Character: cylinders + spheres. Limbs hang from pivot groups so we can
-// rotate them at the shoulder / hip like real joints.
-function buildCharacter(scene) {
-  const g = new THREE.Group();
-  const shirt = mat(0x3d7be0);
-  const pants = mat(0x2b3442);
-  const skin = mat(0xf1c7a3);
-
-  const torso = cyl(0.19, 0.21, 0.62, shirt);
-  torso.position.y = 1.13;
-  g.add(torso);
-  const head = new THREE.Group();
-  head.position.y = 1.58;
-  const headBall = sphere(0.16, skin);
-  head.add(headBall);
-  const hair = sphere(0.165, mat(0x1f1a17), 16);
-  hair.scale.set(1, 0.6, 1);
-  hair.position.set(0, 0.06, -0.02);
-  head.add(hair);
-  const backpack = box(0.3, 0.38, 0.14, mat(0xe5793b));
-  backpack.position.set(0, 1.18, -0.24);
-  g.add(backpack);
-  g.add(head);
-
-  const limb = (x, y, len, r, material) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, 0);
-    const m = cyl(r, r, len, material, 8);
-    m.position.y = -len / 2;
-    pivot.add(m);
-    g.add(pivot);
-    return pivot;
-  };
-  const legL = limb(-0.09, 0.82, 0.82, 0.075, pants);
-  const legR = limb(0.09, 0.82, 0.82, 0.075, pants);
-  const armL = limb(-0.26, 1.4, 0.58, 0.055, shirt);
-  const armR = limb(0.26, 1.4, 0.58, 0.055, shirt);
-
-  // phone in right hand, paper stack in left hand
-  const phone = box(0.08, 0.15, 0.015, mat(0x111111, { emissive: 0x3d7be0, emissiveIntensity: 0.6 }));
-  phone.position.set(0, -0.6, 0.04);
-  armR.add(phone);
-  const papers = box(0.22, 0.04, 0.3, mat(0xffffff));
-  papers.position.set(0.05, -0.6, 0.12);
-  papers.visible = false;
-  armL.add(papers);
-
-  scene.add(g);
-  return { group: g, head, legL, legR, armL, armR, phone, papers };
 }
 
 // ---------------------------------------------------------------------
 // Public: mount scene into a container, follow the flow
 // ---------------------------------------------------------------------
 export function createKioskScene(container, flow, config) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // Render at >= 1.5x even on 1x screens (supersampling) = sharper edges & text
+  renderer.setPixelRatio(Math.min(2, Math.max(1.5, window.devicePixelRatio)));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // nicer contrast for bright lights
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   buildWorld(scene);
-  const kiosk = buildKiosk(scene);
-  const person = buildCharacter(scene);
+  const kiosk = buildKiosk(scene, maxAniso);
+
+  // Main character + a friend in the other school's shirt (background)
+  let uniform = 'HCMUS';
+  let person = null;
+  let friend = null;
+  function placeStudents() {
+    if (person) scene.remove(person.group);
+    if (friend) scene.remove(friend.group);
+    person = buildStudent({ uniform, maxAniso });
+    friend = buildStudent({ uniform: uniform === 'HCMUS' ? 'UEH' : 'HCMUS', maxAniso, hair: 0x2a1d16, pants: 0x3a3f4a });
+    scene.add(person.group, friend.group);
+    // friend stands under the street lamp, reading on the phone
+    friend.group.position.set(-2.6, 0, 1.9);
+    friend.group.rotation.y = 0.9;
+    friend.armR.rotation.set(-1.1, 0, -0.35);
+    friend.head.rotation.x = 0.4;
+  }
+  placeStudents();
 
   const camPos = new THREE.Vector3(...CAMERA.INTRO[0]);
   const camTarget = new THREE.Vector3(...CAMERA.INTRO[1]);
@@ -354,10 +349,10 @@ export function createKioskScene(container, flow, config) {
     c.fillRect(0, 0, canvas.width, canvas.height);
     c.fillStyle = err ? '#ff9b9b' : '#9fd0ff';
     c.textAlign = 'center';
-    c.font = 'bold 28px system-ui, sans-serif';
-    c.fillText(a, 128, 56);
-    c.font = '20px system-ui, sans-serif';
-    c.fillText(b, 128, 96);
+    c.font = 'bold 58px system-ui, sans-serif';
+    c.fillText(a, 256, 112);
+    c.font = '40px system-ui, sans-serif';
+    c.fillText(b, 256, 192);
     tex.needsUpdate = true;
   }
 
@@ -366,7 +361,7 @@ export function createKioskScene(container, flow, config) {
     const p = person;
     // reset pose
     p.legL.rotation.x = p.legR.rotation.x = 0;
-    p.armL.rotation.set(0, 0, 0.08); p.armR.rotation.set(0, 0, -0.08);
+    p.armL.rotation.set(0, 0, 0.1); p.armR.rotation.set(0, 0, -0.1);
     p.head.rotation.set(0, 0, 0);
     p.phone.visible = true;
     p.papers.visible = false;
@@ -380,7 +375,7 @@ export function createKioskScene(container, flow, config) {
       pos = DORM_DOOR.clone();
       heading = 0.4;
       if (t < 1.3) {
-        p.armL.rotation.set(-1.5, 0, 0.6);
+        p.armL.rotation.set(-1.5, 0, -0.6); // watch on the left wrist
         p.head.rotation.x = 0.45;
       } else if (t < 2.2) {
         p.head.rotation.y = -1.0;
@@ -393,13 +388,16 @@ export function createKioskScene(container, flow, config) {
         walking = k < 1;
       }
     } else if (state === S.IDLE) {
+      // turn toward the viewer for a moment, so the school shirt is visible
       p.phone.visible = false;
+      heading = t < 1.6 ? 0.7 : Math.PI;
+      p.armL.rotation.z = -0.05;
     } else if (state === S.SCAN_QR) {
-      p.armR.rotation.set(-1.35, 0, -0.35); // phone pointed at the QR sticker
+      p.armR.rotation.set(-1.35, 0, 0.2); // phone pointed at the QR sticker
       p.head.rotation.x = 0.15;
       heading = Math.PI - 0.25;
     } else if ([S.UPLOAD, S.CHOOSE_OPTIONS, S.REVIEW_PRICE, S.PAY, S.WAIT_CONFIRM, S.REFUNDING].includes(state)) {
-      p.armR.rotation.set(-1.05, 0, 0.35); // phone in front of the chest
+      p.armR.rotation.set(-1.0, 0, 0.5); // phone in front of the chest
       p.head.rotation.x = 0.45; // looking at the phone
       if (state === S.UPLOAD && ctx.source === 'photo') {
         p.armL.rotation.set(-1.7, 0, 0); // placing a sheet on the glass
@@ -409,12 +407,12 @@ export function createKioskScene(container, flow, config) {
       p.head.rotation.y = -0.3;
       heading = Math.PI - 0.5; // turned toward the tray on the right
     } else if (state === S.JAMMED) {
-      p.armL.rotation.set(-0.6, 0, 0.5);
-      p.armR.rotation.set(-0.9, 0, -0.3);
+      p.armL.rotation.set(-0.6, 0, -0.5);
+      p.armR.rotation.set(-0.9, 0, 0.3);
       p.head.rotation.x = -0.1;
     } else if (state === S.DONE || state === S.DONE_REFUNDED) {
       p.papers.visible = ctx.printed > 0;
-      p.armL.rotation.set(-1.0, 0, 0.2); // holding the paper stack
+      p.armL.rotation.set(-1.0, 0, -0.2); // holding the paper stack
       if (state === S.DONE && t > 1.0) {
         // walk back to the dorm
         const k = smooth(clamp01((t - 1.0) / 3.5));
@@ -515,5 +513,11 @@ export function createKioskScene(container, flow, config) {
     renderer.domElement.remove();
   }
 
-  return { update, dispose };
+  function setUniform(name) {
+    if (name === uniform) return;
+    uniform = name;
+    placeStudents();
+  }
+
+  return { update, dispose, setUniform };
 }

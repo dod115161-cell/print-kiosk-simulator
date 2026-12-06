@@ -64,3 +64,49 @@ Chuyển động mượt dùng `smooth(x) = x²(3 − 2x)` (ease in-out). Camera
 - `ResizeObserver` cập nhật kích thước canvas khi cửa sổ đổi cỡ hoặc khi xoay điện thoại.
 - Chữ trên màn hình máy chỉ vẽ lại khi nội dung đổi, không vẽ mỗi khung hình.
 - Không có WebGL thì `createKioskScene` báo lỗi, `modeA.js` bắt lỗi đó và giữ bản 2D.
+
+---
+
+# GĐ4 v2: áo HCMUS / UEH và cảnh nét hơn
+
+## 6. `src/scene/student.js`: sinh viên mặc áo trường
+
+File mới, dùng chung cho Chế độ A và đám đông Chế độ B ở GĐ5. `buildStudent({ uniform: 'HCMUS' | 'UEH' })` trả về nhân vật cùng các khớp (`armL`, `armR`, `legL`, `legR`, `head`) để tạo dáng.
+
+Mẫu áo lấy theo 2 ảnh bạn gửi (bảng `UNIFORMS`):
+
+| | HCMUS | UEH |
+|---|---|---|
+| Thân áo | xanh navy, **dải trắng** ở ngực/vai | xanh ngọc (teal) |
+| Cổ áo | navy, 2 sọc trắng | navy |
+| Tay áo | navy | tay trái **cam**, tay phải teal viền cam |
+| Ngực trái | huy hiệu tròn + "TRƯỜNG ĐẠI HỌC / KHOA HỌC TỰ NHIÊN / ĐHQG-HCM" | "UEH" trắng + "UNIVERSITY" cam |
+| Lưng | chữ HCMUS lớn | chữ UEH lớn |
+
+Chữ trên áo được **vẽ bằng canvas** (chữ đơn giản), không dùng ảnh hay logo tải từ ngoài.
+
+**Mẹo dán hình lên thân hình trụ:** texture quấn quanh cylinder theo trục u (0 → 1 = một vòng). Thân áo được tạo với `thetaStart = π`, nên:
+- `u = 0.5` nằm ở **chính giữa ngực** (hướng +z);
+- đường nối texture (u = 0 / 1) nằm ở **sau lưng**, không ai thấy;
+- ngực trái của người mặc = phía +x = u lớn hơn 0.5 một chút.
+
+Mặt trước chỉ chiếm khoảng u 0.375–0.625, nên chữ ngực phải nằm trong khoảng u 0.52–0.62. Nếu đặt to hơn, chữ sẽ "trôi" sang hông như bản thử đầu tiên.
+
+Nhân vật mới có thêm cổ, mặt (mắt, miệng), tóc, tay áo ngắn có viền, cẳng tay, bàn tay, giày, balo có quai đeo. Tất cả vẫn chỉ dùng Box, Sphere, Cylinder.
+
+**Nút "Áo HCMUS / Áo UEH"** trên Chế độ A đổi áo nhân vật chính. Người bạn đứng dưới đèn đường luôn mặc áo trường còn lại, để cảnh có cả hai trường.
+
+Ở bước IDLE, nhân vật quay về phía người xem khoảng 1,6 giây rồi mới quay lại máy, để giám khảo thấy rõ áo trường.
+
+## 7. Vì sao bản v2 nét hơn
+
+| Thay đổi | Tác dụng |
+|---|---|
+| `setPixelRatio(max(1.5, dpr))` | vẽ ở độ phân giải ≥ 1,5 lần (supersampling), cạnh và chữ bớt răng cưa trên màn hình thường |
+| Texture áo 2048×1024, màn hình máy 512×256, nhãn chữ x2 | chữ trên áo, máy, biển hiệu sắc nét khi zoom |
+| `anisotropy` tối đa | texture không bị nhoè khi nhìn nghiêng |
+| QR dùng `NearestFilter` | ô vuông QR sắc cạnh |
+| **Đổ bóng** (`PCFSoftShadowMap`): đèn đường là `SpotLight` chiếu xuống, trăng là `DirectionalLight` | nhân vật và máy có bóng trên mặt đất, nhìn ra khối 3D rõ ràng |
+| `ACESFilmicToneMapping` + đèn phụ (fill light) từ phía người xem | vẫn là cảnh đêm nhưng mặt, áo, máy đều đọc được |
+| Cylinder 24–32 cạnh, thân áo dẹt (`scale.z = 0.78`) | bớt "ống tròn", giống người hơn |
+| Dời cổng trường ra sau | không còn che khung hình |
