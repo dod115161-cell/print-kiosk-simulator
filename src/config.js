@@ -45,6 +45,10 @@ export const CONFIG = {
   demoMsPerPage: 1200, // animation speed only (real machine: secondsPerPage)
   webhookDelayMs: 2000, // simulated "paid" webhook arrives after 2 s
 
+  // ---------- Mode B 3D crowd (display only, no effect on numbers) ----------
+  crowdUehShare: 0.4, // GIẢ ĐỊNH: share of figures wearing UEH shirts (dorm shared by 2 schools)
+  crowdSpeed: 30, // default replay speed: sim minutes per real second
+
   // ---------- Calendar ----------
   startDate: '2026-09-01', // simulation starts at the new school year
   simMonths: 12, // 12..24

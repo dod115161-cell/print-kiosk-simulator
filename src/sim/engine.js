@@ -133,10 +133,12 @@ function serve(kiosk, t, pages, unitPrice, patience, config, rng) {
 
   if (outcome === 'jam') {
     kiosk.downUntil = kiosk.freeAt + config.jamDowntimeHours * 60;
+    if (kiosk.downLog) kiosk.downLog.push(kiosk.freeAt, kiosk.downUntil);
   }
   // Rule 7c: out of paper/toner -> stop refillDelayHours, then full refill
   if (kiosk.paperLeft <= 0 || kiosk.tonerLeft <= 0) {
     kiosk.downUntil = Math.max(kiosk.downUntil, kiosk.freeAt + config.refillDelayHours * 60);
+    if (kiosk.downLog) kiosk.downLog.push(kiosk.freeAt, kiosk.downUntil);
     kiosk.paperLeft = config.paperRefillEveryPages;
     kiosk.tonerLeft = config.tonerRefillEveryPages;
   }
@@ -182,6 +184,19 @@ export function runSimulation(config, personas, opts = {}) {
   const addReason = (r) => { totals.reasons[r] = (totals.reasons[r] || 0) + 1; };
 
   const daily = opts.light ? null : [];
+
+  // Optional event log for the 3D crowd (GĐ5): one row per person who walks
+  // to the kiosk or to the rival shop. kind: 0 ok, 1 balk, 2 jam,
+  // 3 network fail, 4 out of paper/toner, 5 went to the rival shop.
+  const ev = opts.recordEvents ? { t: [], kind: [], wait: [], dur: [], who: [] } : null;
+  const KIND = { ok: 0, balk: 1, jam: 2, network: 3, supply: 4 };
+  const logVisit = (t, visit, who) => {
+    if (!ev) return;
+    ev.t.push(t); ev.kind.push(KIND[visit.outcome]); ev.wait.push(visit.wait);
+    ev.dur.push((visit.printed * config.secondsPerPage) / 60); ev.who.push(who);
+  };
+  if (ev) kiosk.downLog = [];
+  let simpleCounter = 0;
   const diary = [];
   let diaryAgent = null;
 
@@ -266,6 +281,7 @@ export function runSimulation(config, personas, opts = {}) {
           }
           if (d.choice === CHOICE.RIVAL) {
             agent.rivalVisits++;
+            if (ev) { ev.t.push(t); ev.kind.push(5); ev.wait.push(0); ev.dur.push(0); ev.who.push(agent.id); }
             agent.spentThisMonth += pages * ctx.rivalUnitPrice;
             if (agent.firstChoice === null) agent.firstChoice = CHOICE.RIVAL;
           }
@@ -276,6 +292,7 @@ export function runSimulation(config, personas, opts = {}) {
         if (agent.firstChoice === null) agent.firstChoice = CHOICE.KIOSK;
         else if (agent.firstChoice === CHOICE.RIVAL) agent.switchedToKiosk = true;
         const visit = serve(kiosk, t, pages, kioskUnitPrice, agent.patienceMinutes, config, rng);
+        logVisit(t, visit, agent.id);
         visit.rivalOpen = rivalOpen;
         const score = satisfactionScore(agent, visit, config);
         recordVisit(visit, totals, mo, score);
@@ -298,6 +315,7 @@ export function runSimulation(config, personas, opts = {}) {
           continue;
         }
         const visit = serve(kiosk, t, pages, kioskUnitPrice, config.patienceMinutes, config, rng);
+        logVisit(t, visit, simpleCounter++);
         recordVisit(visit, totals, mo, null);
         if (visit.outcome === 'balk') addReason('Bỏ về vì chờ quá lâu');
         if (visit.printed > 0) { dayPages += visit.printed; dayJobs++; }
@@ -315,6 +333,13 @@ export function runSimulation(config, personas, opts = {}) {
 
   const result = summarise(config, mode, days, months, totals, kiosk, agents, daily, diary);
   result.diaryAgent = diaryAgent;
+  if (ev) {
+    result.events = {
+      t: Float64Array.from(ev.t), kind: Uint8Array.from(ev.kind), wait: Float32Array.from(ev.wait),
+      dur: Float32Array.from(ev.dur), who: Uint32Array.from(ev.who),
+      down: Float64Array.from(kiosk.downLog), // [start, end, start, end, ...] in minutes
+    };
+  }
   return result;
 }
 

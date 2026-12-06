@@ -26,8 +26,13 @@ self.onmessage = (e) => {
 
 function handleRun({ id, config, mode, runs, seed }) {
   // 1) One detailed run first: the dashboard can draw something immediately
-  const single = runSimulation(config, personas, { mode, seed });
-  self.postMessage({ type: 'single', id, result: { summary: single.summary, monthly: single.monthly, daily: single.daily } });
+  const single = runSimulation(config, personas, { mode, seed, recordEvents: true });
+  const ev = single.events;
+  // typed arrays are "transferred" (moved, not copied) to the main thread
+  self.postMessage(
+    { type: 'single', id, result: { summary: single.summary, monthly: single.monthly, daily: single.daily, events: ev } },
+    [ev.t.buffer, ev.kind.buffer, ev.wait.buffer, ev.dur.buffer, ev.who.buffer, ev.down.buffer],
+  );
 
   // 2) Monte Carlo, reporting progress
   const t0 = performance.now();

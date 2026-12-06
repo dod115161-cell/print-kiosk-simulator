@@ -12,7 +12,7 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 - [x] GĐ2: worker + dashboard + biểu đồ + thẻ khả thi + nhật ký agent
 - [x] GĐ3: state machine + điện thoại + caption
 - [x] GĐ4: cảnh 3D Chế độ A
-- [ ] GĐ5: đám đông Chế độ B
+- [x] GĐ5: đám đông Chế độ B (phát lại nhật ký sự kiện bằng 3D)
 - [ ] GĐ6: landing + deploy
 
 ## Chạy trên máy của bạn
@@ -45,6 +45,7 @@ src/ui/phone.js        khung điện thoại HTML/CSS
 src/ui/modeA.js        ghép Chế độ A: cảnh 3D (hoặc 2D dự phòng), điện thoại, caption, nút
 src/scene/scene.js     cảnh 3D Three.js Chế độ A, gồm INTRO 23h
 src/scene/student.js   sinh viên low-poly mặc áo HCMUS / UEH (dùng chung cho GĐ5)
+src/scene/crowd.js     cảnh 3D đám đông KTX Chế độ B (InstancedMesh, ngày/đêm, mùa)
 src/data/personas.json 10 persona MẪU (thay bằng file thật của bạn)
 docs/                  giải thích logic từng giai đoạn bằng tiếng Việt
 ```

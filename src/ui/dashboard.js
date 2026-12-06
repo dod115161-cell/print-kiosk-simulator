@@ -4,6 +4,7 @@
 import Chart from 'chart.js/auto';
 import { makeConfig, ASSUMED_KEYS } from '../config.js';
 import { openAgentDiary } from './agentDiary.js';
+import { createCrowdScene } from '../scene/crowd.js';
 
 // ---------- formatting helpers ----------
 const nf0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -27,7 +28,7 @@ const SLIDERS = [
   { key: 'catchmentStudents', label: 'Số SV quanh trạm', min: 500, max: 10000, step: 100, fmt: nf0.format },
   { key: 'numAgents', label: 'Số agent mô phỏng', min: 300, max: 5000, step: 100, fmt: nf0.format, only: 'agent', notAssumed: true },
   { key: 'simMonths', label: 'Số tháng mô phỏng', min: 12, max: 24, step: 1, fmt: (v) => `${v} tháng`, notAssumed: true },
-  { key: 'speed', label: 'Tốc độ tua', min: 1, max: 100, step: 1, fmt: (v) => `${v}x`, disabled: 'Dùng cho cảnh 3D đám đông ở GĐ5', notAssumed: true },
+  { key: 'speed', label: 'Tốc độ tua (cảnh 3D)', min: 1, max: 240, step: 1, fmt: (v) => (v < 60 ? `${v} phút/giây` : `${(v / 60).toFixed(1).replace('.0', '')} giờ/giây`), live: true, notAssumed: true },
 ];
 
 const METRIC_ROWS = [
@@ -46,7 +47,7 @@ export function mountDashboard(root) {
   // UI state = config overrides + run options
   const state = {
     mode: 'agent',
-    overrides: { speed: 1 },
+    overrides: { speed: 30 },
     toggles: { seasonality: true, incidents: true, rival: true },
     seed: 1,
     runs: { simple: 1000, agent: 100 },
@@ -62,6 +63,38 @@ export function mountDashboard(root) {
   buildSliders($('#sliders'), state, scheduleRun);
   wireControls();
   const charts = createCharts(root);
+
+  // ---------- 3D crowd (GĐ5) ----------
+  let crowd = null;
+  try {
+    crowd = createCrowdScene($('#crowd'), $('#crowd-hud'));
+  } catch (err) {
+    $('#crowd-hud').textContent = 'Trình duyệt không hỗ trợ WebGL nên không hiện cảnh 3D.';
+  }
+  if (crowd) {
+    crowd.setSpeed(state.overrides.speed);
+    SLIDERS.find((x) => x.key === 'speed').onLive = (v) => crowd.setSpeed(v);
+    $('#crowd-play').onclick = () => {
+      crowd.setPlaying(!crowd.playing);
+      $('#crowd-play').textContent = crowd.playing ? '⏸ Tạm dừng' : '▶ Chạy';
+    };
+    root.querySelectorAll('[data-period]').forEach((b) => { b.onclick = () => crowd.seekPeriod(b.dataset.period); });
+    $('#crowd-day').addEventListener('input', (e) => crowd.seekDay(Number(e.target.value)));
+    crowd.onDayChange((d) => { $('#crowd-day').value = d; });
+    let last = performance.now();
+    let onScreen = true;
+    // Render only when the crowd card is on screen (saves GPU while reading charts)
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; }).observe($('#crowd'));
+    }
+    const loop = (now) => {
+      const dt = Math.min(100, now - last);
+      last = now;
+      if (root.offsetParent !== null && onScreen) crowd.update(dt); // only while visible
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 
   // ---------- worker management ----------
   let worker = null;
@@ -107,6 +140,10 @@ export function mountDashboard(root) {
     if (m.type === 'single') {
       lastSingle = m.result;
       renderSingle(m.result);
+      if (crowd && m.result.events) {
+        crowd.setData(m.result.events, m.result.daily, currentConfig());
+        $('#crowd-day').max = m.result.daily.length - 1;
+      }
       setStatus(`Đang chạy Monte Carlo ${state.runs[state.mode]} lần…`, 0);
     } else if (m.type === 'progress') {
       setStatus(`Đang chạy Monte Carlo ${state.runs[state.mode]} lần…`, m.p);
@@ -301,6 +338,22 @@ function template() {
         </div>
       </div>
 
+      <div class="card crowd-card">
+        <div class="crowd-head">
+          <h3>Cả khu KTX theo thời gian (cảnh 3D, 1 lần chạy chi tiết)</h3>
+          <div class="crowd-controls">
+            <button class="btn secondary small" id="crowd-play">⏸ Tạm dừng</button>
+            <button class="btn secondary small" data-period="normal">Ngày thường</button>
+            <button class="btn secondary small" data-period="exam">Mùa thi</button>
+            <button class="btn secondary small" data-period="tet">Tết</button>
+            <button class="btn secondary small" data-period="summer">Nghỉ hè</button>
+          </div>
+        </div>
+        <div class="crowd-box"><div class="crowd-canvas" id="crowd"></div><div class="crowd-hud" id="crowd-hud">Đang chờ dữ liệu mô phỏng…</div></div>
+        <div class="crowd-timeline"><span class="muted">Tháng 9</span><input type="range" id="crowd-day" min="0" max="364" value="0" aria-label="Chọn ngày"><span class="muted">Tháng 8</span></div>
+        <p class="chart-note">Mỗi hình người là 1 lượt khách thật trong lần chạy chi tiết (tối đa 80 người vẽ cùng lúc). Áo HCMUS/UEH chỉ để minh hoạ (tỷ lệ áo <span class="badge-assumed">GIẢ ĐỊNH</span>). Chấm đỏ trên đầu: bỏ về vì chờ lâu hoặc gặp kẹt giấy/hết giấy; chấm cam: lỗi mạng, được hoàn tiền.</p>
+      </div>
+
       <div class="charts">
         <div class="card"><h3>Trang in mỗi ngày (1 lần chạy chi tiết)</h3><div class="chart-box"><canvas id="c-pages"></canvas></div>
           <p class="chart-note season-legend"><span><i style="background:rgba(244,114,48,0.35)"></i>Mùa thi</span><span><i style="background:rgba(220,60,61,0.25)"></i>Tết (tháng 1)</span><span><i style="background:rgba(0,184,148,0.3)"></i>Nghỉ hè</span><span>lịch <span class="badge-assumed">GIẢ ĐỊNH</span></span></p></div>
@@ -347,6 +400,7 @@ function buildSliders(container, state, onChange) {
       const v = Number(input.value);
       out.textContent = s.fmt(v); // show the value instantly
       state.overrides[s.key] = v;
+      if (s.live) { if (s.onLive) s.onLive(v); return; } // display-only slider: no re-run
       if (!s.disabled) onChange(); // simulation is debounced
     });
   }

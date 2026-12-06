@@ -11,8 +11,8 @@ import { S } from '../flow/stateMachine.js';
 import { createRng } from '../sim/rng.js';
 import { buildStudent } from './student.js';
 
-const KIOSK_FRONT = new THREE.Vector3(-0.55, 0, 1.05); // where the customer stands
-const DORM_DOOR = new THREE.Vector3(-4.3, 0, -2.6);
+export const KIOSK_FRONT = new THREE.Vector3(-0.55, 0, 1.05); // where the customer stands
+export const DORM_DOOR = new THREE.Vector3(-4.3, 0, -2.6);
 const LIGHT_COLORS = { green: 0x2bd94a, 'yellow-blink': 0xffc21a, red: 0xff3b3b };
 
 // Camera presets per state: [position, look-at target]
@@ -49,7 +49,12 @@ function makeLabel(text, { bg = 'rgba(10,25,50,0.8)', fg = '#fff', w = 512, h = 
   t.ctx.scale(2, 2);
   t.ctx.fillStyle = bg; t.ctx.fillRect(0, 0, w, h);
   t.ctx.fillStyle = fg;
-  t.ctx.font = `bold ${Math.round(h * 0.5)}px system-ui, sans-serif`;
+  let size = Math.round(h * 0.5);
+  t.ctx.font = `bold ${size}px system-ui, sans-serif`;
+  while (t.ctx.measureText(text).width > w * 0.92 && size > 8) { // shrink to fit
+    size -= 2;
+    t.ctx.font = `bold ${size}px system-ui, sans-serif`;
+  }
   t.ctx.textAlign = 'center'; t.ctx.textBaseline = 'middle';
   t.ctx.fillText(text, w / 2, h / 2);
   t.tex.needsUpdate = true;
@@ -62,7 +67,7 @@ function makeLabel(text, { bg = 'rgba(10,25,50,0.8)', fg = '#fff', w = 512, h = 
 // ---------------------------------------------------------------------
 // Builders
 // ---------------------------------------------------------------------
-function buildWorld(scene) {
+export function buildWorld(scene) {
   const rng = createRng(2311);
   // ground + path
   const ground = box(40, 0.1, 30, mat(0x2a3646));
@@ -118,17 +123,28 @@ function buildWorld(scene) {
   const shopBody = box(3.2, 2.8, 2.6, mat(0x4a4f58));
   shopBody.position.y = 1.4;
   shop.add(shopBody);
+  const shutter = new THREE.Group(); // rolled down = closed
   for (let i = 0; i < 10; i++) {
     const slat = box(2.6, 0.16, 0.05, mat(i % 2 ? 0x6b7380 : 0x5d6470));
     slat.position.set(0, 0.15 + i * 0.2, 1.33);
-    shop.add(slat);
+    shutter.add(slat);
   }
+  shop.add(shutter);
+  // shop interior light, visible only when the shutter is up (Mode B daytime)
+  const shopInside = box(2.6, 2.0, 0.04, mat(0xfff3c4, { emissive: 0xffe39a, emissiveIntensity: 0.9 }));
+  shopInside.position.set(0, 1.05, 1.31);
+  shopInside.visible = false;
+  shop.add(shopInside);
   const sign = box(3.0, 0.5, 0.1, mat(0x2a2f36));
   sign.position.set(0, 2.45, 1.35);
   shop.add(sign);
   const shopLabel = makeLabel('TIỆM PHOTO · ĐÃ ĐÓNG CỬA', { bg: 'rgba(40,40,40,0.85)', fg: '#c9ced6', w: 1024, h: 150, scale: 3.4 });
   shopLabel.position.set(0, 3.3, 1.4);
   shop.add(shopLabel);
+  const shopOpenLabel = makeLabel('TIỆM PHOTO · ĐANG MỞ', { bg: 'rgba(30,90,40,0.9)', fg: '#ffffff', w: 1024, h: 150, scale: 3.4 });
+  shopOpenLabel.position.set(0, 3.3, 1.4);
+  shopOpenLabel.visible = false;
+  shop.add(shopOpenLabel);
   shop.position.set(5.0, 0, -3.2);
   shop.rotation.y = -0.35;
   scene.add(shop);
@@ -162,7 +178,8 @@ function buildWorld(scene) {
   scene.add(lampLight, lampLight.target);
 
   // Night lights
-  scene.add(new THREE.HemisphereLight(0x7d9ad0, 0x1a2230, 1.25));
+  const hemi = new THREE.HemisphereLight(0x7d9ad0, 0x1a2230, 1.25);
+  scene.add(hemi);
   const moon = new THREE.DirectionalLight(0xb8ccff, 0.9);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
@@ -179,15 +196,18 @@ function buildWorld(scene) {
   scene.fog = new THREE.Fog(0x0b1a33, 20, 40);
 
   // stars
-  const starMat = new THREE.MeshBasicMaterial({ color: 0xdfe8ff });
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xdfe8ff, transparent: true });
   for (let i = 0; i < 60; i++) {
     const s = sphere(0.03 + rng.next() * 0.03, starMat, 6);
     s.position.set(rng.uniform(-18, 18), rng.uniform(7, 13), rng.uniform(-16, -8));
     scene.add(s);
   }
+  // handles so Mode B can turn night into day
+  return { hemi, moon, fill, lampLight, bulbMat: bulb.material, litWindows: lit, starMat,
+    shop: { shutter, shopInside, closedLabel: shopLabel, openLabel: shopOpenLabel }, dormLabel, clock, ground };
 }
 
-function buildKiosk(scene, maxAniso) {
+export function buildKiosk(scene, maxAniso) {
   const g = new THREE.Group();
   const body = box(1.0, 1.6, 0.7, mat(0xe8edf4, { roughness: 0.35, metalness: 0.15 }));
   body.position.y = 0.8;
