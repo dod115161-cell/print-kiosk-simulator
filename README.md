@@ -13,7 +13,7 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 - [x] GĐ3: state machine + điện thoại + caption
 - [x] GĐ4: cảnh 3D Chế độ A
 - [x] GĐ5: đám đông Chế độ B (phát lại nhật ký sự kiện bằng 3D)
-- [ ] GĐ6: landing + deploy
+- [x] GĐ6: trang Giới thiệu + tách gói Three.js + deploy (GitHub Pages / Vercel)
 
 ## Chạy trên máy của bạn
 
@@ -25,12 +25,26 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 
 Dừng web: bấm `Ctrl + C` trong Terminal.
 
+Trang mở ra là **Giới thiệu** (`#home`). Chế độ A: `#mode-a`. Chế độ B: `#mode-b`.
+
+## Đưa lên mạng (deploy)
+
+**Cách 1: GitHub Pages (tự động).** Repo đã có `.github/workflows/deploy.yml`.
+1. Trên GitHub mở repo → **Settings** → **Pages**.
+2. Mục **Source** chọn **GitHub Actions**.
+3. Mỗi lần push lên `main`, GitHub tự build và đăng. Xem tiến trình ở tab **Actions**.
+4. Địa chỉ web: `https://<tên-tài-khoản>.github.io/print-kiosk-simulator/`.
+
+**Cách 2: Vercel.** Vào https://vercel.com → **Add New → Project** → chọn repo này → để mặc định (Framework: Vite, Build: `npm run build`, Output: `dist`) → **Deploy**.
+
+**Cách 3: thử bản build trên máy.** `npm run build` rồi `npm run preview` (mở http://localhost:4173).
+
 ## Cấu trúc
 
 ```
 index.html             khung trang (thanh trên, dòng cảnh báo cố định)
 vite.config.js         cấu hình Vite (worker dạng ES module, đường dẫn tương đối)
-src/main.js            điểm vào, gắn dashboard
+src/main.js            điểm vào + router (#home, #mode-a, #mode-b), tải Chế độ A/B khi cần
 src/style.css          giao diện (xanh dương, responsive)
 src/config.js          mọi giả định (GIẢ ĐỊNH), một nơi duy nhất
 src/sim/rng.js         seeded RNG (mulberry32), normal, lognormal, Poisson
@@ -38,6 +52,7 @@ src/sim/agents.js      sinh agent, utility, hài lòng, trí nhớ, truyền mi�
 src/sim/engine.js      lịch, hàng đợi FIFO, sự cố, tiền, Monte Carlo
 src/sim/feasibility.js thẻ khả thi Xanh/Vàng/Đỏ + 3 câu template
 src/sim/worker.js      Web Worker bọc engine
+src/ui/landing.js      trang Giới thiệu: vấn đề, 6 bước, trước/sau, mô hình kinh doanh, rủi ro, lộ trình, persona
 src/ui/dashboard.js    Chế độ B: thanh trượt, biểu đồ, bảng, thẻ khả thi
 src/ui/agentDiary.js   nhật ký 1 agent
 src/flow/stateMachine.js  state machine Chế độ A (single source of truth)
