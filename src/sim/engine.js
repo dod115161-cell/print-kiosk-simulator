@@ -183,6 +183,7 @@ export function runSimulation(config, personas, opts = {}) {
 
   const daily = opts.light ? null : [];
   const diary = [];
+  let diaryAgent = null;
 
   // ---- agent-mode setup ----
   let agents = null;
@@ -190,6 +191,9 @@ export function runSimulation(config, personas, opts = {}) {
   let lambdaBase = 0; // expected needs per normal day (factor 1)
   if (mode === 'agent') {
     agents = createAgents(config, personas, rng);
+    if (opts.diaryAgentId != null && agents[opts.diaryAgentId]) {
+      diaryAgent = { ...agents[opts.diaryAgentId] }; // profile snapshot at start
+    }
     const weight = config.catchmentStudents / config.numAgents; // students per agent
     const rates = agents.map((a) => (a.pagesPerMonth / config.avgPagesPerJob / 30) * weight);
     agentCum = cumulative(rates);
@@ -302,14 +306,16 @@ export function runSimulation(config, personas, opts = {}) {
 
     if (daily) {
       daily.push({
-        date: day.date, monthIndex: day.monthIndex, isExam: day.isExam,
+        date: day.date, month: day.month, monthIndex: day.monthIndex, isExam: day.isExam,
         examLabel: day.examLabel, demandFactor: day.demandFactor,
         pages: dayPages, jobs: dayJobs,
       });
     }
   }
 
-  return summarise(config, mode, days, months, totals, kiosk, agents, daily, diary);
+  const result = summarise(config, mode, days, months, totals, kiosk, agents, daily, diary);
+  result.diaryAgent = diaryAgent;
+  return result;
 }
 
 function recordVisit(visit, totals, mo, score) {

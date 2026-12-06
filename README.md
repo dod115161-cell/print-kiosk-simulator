@@ -9,31 +9,37 @@ Agent là agent theo LUẬT (rule-based), chạy trong trình duyệt.
 ## Trạng thái
 
 - [x] GĐ1: config + rng + engine (Đơn giản, Agent) + agents + hài lòng (chạy ở console)
-- [ ] GĐ2: worker + dashboard + biểu đồ + thẻ khả thi + nhật ký agent
+- [x] GĐ2: worker + dashboard + biểu đồ + thẻ khả thi + nhật ký agent
 - [ ] GĐ3: state machine + điện thoại + caption
 - [ ] GĐ4: cảnh 3D Chế độ A
 - [ ] GĐ5: đám đông Chế độ B
 - [ ] GĐ6: landing + deploy
 
-## Chạy thử GĐ1
+## Chạy trên máy của bạn
 
-Cần Node.js 18 trở lên. Chưa cần `npm install` vì GĐ1 không có thư viện ngoài.
+1. Cài **Node.js bản LTS** (22 trở lên) từ https://nodejs.org. Kiểm tra: `node -v`.
+2. Giải nén, mở Terminal (Windows: PowerShell) trong thư mục dự án.
+3. Lần đầu: `npm install` (tải Vite và Chart.js vào `node_modules`, mất khoảng 1 phút).
+4. Mở web: `npm run dev`, rồi mở địa chỉ Terminal in ra (thường là http://localhost:5173).
+5. Kiểm tra số ở console (GĐ1): `npm run check`.
 
-```bash
-npm run check
+Dừng web: bấm `Ctrl + C` trong Terminal.
+
+## Cấu trúc
+
 ```
-
-Script `scripts/stage1-check.mjs` in ra các tiêu chí nghiệm thu số 1, 2, 3, 4, 7,
-một lần Monte Carlo chế độ Agent, thẻ khả thi và nhật ký của một agent.
-
-## Cấu trúc (GĐ1)
-
-```
+index.html             khung trang (thanh trên, dòng cảnh báo cố định)
+vite.config.js         cấu hình Vite (worker dạng ES module, đường dẫn tương đối)
+src/main.js            điểm vào, gắn dashboard
+src/style.css          giao diện (xanh dương, responsive)
 src/config.js          mọi giả định (GIẢ ĐỊNH), một nơi duy nhất
 src/sim/rng.js         seeded RNG (mulberry32), normal, lognormal, Poisson
 src/sim/agents.js      sinh agent, utility, hài lòng, trí nhớ, truyền miệng
 src/sim/engine.js      lịch, hàng đợi FIFO, sự cố, tiền, Monte Carlo
 src/sim/feasibility.js thẻ khả thi Xanh/Vàng/Đỏ + 3 câu template
+src/sim/worker.js      Web Worker bọc engine
+src/ui/dashboard.js    Chế độ B: thanh trượt, biểu đồ, bảng, thẻ khả thi
+src/ui/agentDiary.js   nhật ký 1 agent
 src/data/personas.json 10 persona MẪU (thay bằng file thật của bạn)
-docs/GD1-giai-thich.md giải thích logic từng bước bằng tiếng Việt
+docs/                  giải thích logic từng giai đoạn bằng tiếng Việt
 ```
