@@ -37,7 +37,9 @@ Trang mở ra là **Giới thiệu** (`#home`). Chế độ A: `#mode-a`. Chế 
 
 **Cách 2: Vercel.** Vào https://vercel.com → **Add New → Project** → chọn repo này → để mặc định (Framework: Vite, Build: `npm run build`, Output: `dist`) → **Deploy**.
 
-**Cách 3: thử bản build trên máy.** `npm run build` rồi `npm run preview` (mở http://localhost:4173).
+**Cách 3: 1 file HTML chạy không cần cài gì.** `npm run build:offline` tạo `dist-offline/index.html` (gộp toàn bộ JS, CSS, worker vào 1 file). Bấm đúp file đó là mở được bằng Chrome/Edge, không cần mạng.
+
+**Cách 4: thử bản build trên máy.** `npm run build` rồi `npm run preview` (mở http://localhost:4173).
 
 ## Cấu trúc
 

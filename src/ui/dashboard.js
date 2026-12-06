@@ -1,6 +1,7 @@
 // Mode B dashboard: sliders -> Web Worker -> charts, tables, feasibility card.
 // The main thread only draws; all simulation runs inside sim/worker.js.
 
+import { makeSimWorker } from '../sim/makeWorker.js';
 import Chart from 'chart.js/auto';
 import { makeConfig, ASSUMED_KEYS } from '../config.js';
 import { openAgentDiary } from './agentDiary.js';
@@ -104,7 +105,7 @@ export function mountDashboard(root) {
   let debounce = null;
 
   function newWorker() {
-    const w = new Worker(new URL('../sim/worker.js', import.meta.url), { type: 'module' });
+    const w = makeSimWorker();
     w.onmessage = onWorkerMessage;
     return w;
   }

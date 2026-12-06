@@ -1,5 +1,6 @@
 // "Xem 1 agent ngẫu nhiên": one month diary of one simulated student.
 // Runs in its own worker so it never interrupts the Monte Carlo worker.
+import { makeSimWorker } from '../sim/makeWorker.js';
 
 const CHOICE_LABEL = { kiosk: 'Kiosk', rival: 'Tiệm photo', none: 'Không in' };
 const OUTCOME_LABEL = {
@@ -26,7 +27,7 @@ export function openAgentDiary(config, seed) {
   modal.addEventListener('click', (e) => { if (e.target === modal || e.target.hasAttribute('data-close')) close(); });
 
   if (diaryWorker) diaryWorker.terminate(); // only one diary at a time
-  diaryWorker = new Worker(new URL('../sim/worker.js', import.meta.url), { type: 'module' });
+  diaryWorker = makeSimWorker();
   diaryWorker.onmessage = (e) => {
     if (e.data.type === 'diary') render(modal.querySelector('.modal'), e.data, config);
     else if (e.data.type === 'error') modal.querySelector('.modal p').textContent = `Lỗi: ${e.data.message}`;
